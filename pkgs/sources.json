@@ -1,0 +1,12 @@
+{
+  "version": "2.3.0",
+  "assets": {
+    "desktop": {
+      "x86_64-linux": {
+        "filename": "dsh-go-linux-x64-2.3.0.tar.gz",
+        "url": "https://github.com/ccch1mneyyy/dsh-Go/releases/download/v2.3.0/dsh-go-linux-x64-2.3.0.tar.gz",
+        "hash": "sha256-mwG/wpVOaMvWedQ/PRVQGEIkvpJkv67rUjg9u2/c9sU="
+      }
+    }
+  }
+}
