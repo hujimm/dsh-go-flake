@@ -130,9 +130,15 @@ stdenv.mkDerivation {
     addAutoPatchelfSearchPath "$appDir/lib"
     autoPatchelf -- "$appDir/dsh_go" "$appDir/data/node/node" "''${patchTargets[@]}"
 
+    # 上游 window.dart 启动时调用 gdbus 探测 StatusNotifierWatcher，补入 glib.bin 避免精简环境下托盘失效。
     makeWrapper "$appDir/dsh_go" "$out/bin/dsh-go" \
       "''${gappsWrapperArgs[@]}" \
-      --prefix PATH : "${lib.makeBinPath [ xdg-utils ]}"
+      --prefix PATH : "${
+        lib.makeBinPath [
+          glib
+          xdg-utils
+        ]
+      }"
   '';
 
   desktopItems = [

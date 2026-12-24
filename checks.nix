@@ -57,6 +57,9 @@ nixpkgs.lib.optionalAttrs (source.hasRemoteUrl && hasDesktop) {
 
     grep -q "$appDir/dsh_go" "${sysPkgs.dsh-go}/bin/dsh-go"
     grep -q 'xdg-utils' "${sysPkgs.dsh-go}/bin/dsh-go"
+    glib_bin="$(grep -oE '/nix/store/[^:'"'"'"]*glib[^:'"'"'"]*/bin' "${sysPkgs.dsh-go}/bin/dsh-go" | head -n 1)"
+    test -n "$glib_bin"
+    test -x "$glib_bin/gdbus"
     touch "$out"
   '';
 

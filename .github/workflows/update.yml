@@ -1,0 +1,54 @@
+name: update
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Check upstream latest Linux desktop release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 pkgs/update.py --latest
+          if git diff --quiet pkgs/sources.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "已处于上游最新 Linux x64 桌面版。"
+          else
+            version="$(python3 -c 'import json; print(json.load(open("pkgs/sources.json"))["version"])')"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+        id: check
+      - name: Verify flake checks
+        if: steps.check.outputs.changed == 'true'
+        run: nix flake check -L
+      - name: Open or update PR
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="update/dsh-go"
+          git checkout -B "$branch"
+          git add pkgs/sources.json
+          git commit -m "chore: update dsh-go to ${VERSION}"
+          git push -f origin "$branch"
+          title="chore: update dsh-go to ${VERSION}"
+          body="自动检测到上游 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go) 发布新的 Linux x64 桌面归档（\`v${VERSION}\`），并已通过 \`nix flake check -L\`。"
+          if gh pr view "$branch" >/dev/null 2>&1; then
+            gh pr edit "$branch" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          fi
